@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tipografía Color con Vectores</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f3f1eb;color:#181818}
+header{background:#121212;color:white;padding:28px 20px}
+header h1{margin:0 0 6px;font-size:30px}
+header p{margin:0;color:#aaa;font-size:14px}
+main{max-width:1180px;margin:auto;padding:20px}
+.panel{background:white;border:1px solid #ddd;border-radius:16px;margin-bottom:16px;padding:22px;box-shadow:0 6px 20px rgba(0,0,0,.05)}
+h2{margin:0 0 16px;font-size:17px}
+h3{margin:0 0 10px;font-size:13px;color:#666;text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:4px}
+input,textarea,select,button{font:inherit;border-radius:9px;border:1px solid #ccc;padding:9px 11px}
+textarea{width:100%;height:160px;margin:6px 0 10px;font-family:ui-monospace,monospace;font-size:13px;resize:vertical}
+.text-editor{height:80px;font-family:inherit;font-size:18px}
+button{background:#111;color:white;border:none;cursor:pointer;transition:opacity .15s;font-weight:600}
+button:hover{opacity:.8}
+button:disabled{opacity:.35;cursor:not-allowed}
+.btn-danger{background:#b91c1c}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.hint{color:#777;line-height:1.5;font-size:13px;margin:6px 0 0}
+code{background:#f0f0f0;padding:1px 5px;border-radius:4px;font-size:12px}
+
+/* Glifo map */
+.glyph-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.glyph-card{border:1px solid #e5e5e5;border-radius:12px;padding:8px;text-align:center;background:#fafafa}
+.glyph-card .char{font-weight:900;font-size:13px;margin-bottom:4px;color:#333}
+.glyph-card svg{width:60px;height:70px;overflow:visible;display:block;margin:0 auto}
+.glyph-card button{font-size:11px;padding:5px 8px;margin-top:6px;background:#e5e7eb;color:#111;border-radius:7px}
+.glyph-card button:hover{background:#d1d5db}
+
+/* Preview */
+.preview{min-height:200px;border:1px dashed #ccc;border-radius:12px;background:white;padding:20px;overflow:auto}
+.preview.small{min-height:110px;white-space:nowrap}
+.line{display:block;white-space:nowrap}
+.glyph{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:var(--track,0px)}
+.glyph svg{overflow:visible}
+.missing{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ddd;color:#bbb;background:#fafafa;border-radius:4px;font-size:12px}
+.space{display:inline-block}
+
+/* Export */
+.export-group{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid #f0f0f0}
+.export-group:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.file-label{display:inline-flex;gap:8px;align-items:center;background:#f0f0f0;color:#111;border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:700;font-size:13px;border:1px solid #ddd}
+.file-label input{display:none}
+.font-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btn-font{display:flex;flex-direction:column;align-items:center;padding:12px 16px;border-radius:12px;min-width:160px;gap:2px;line-height:1.3;font-size:14px}
+.btn-font small{font-size:11px;opacity:.7;font-weight:400}
+.btn-bw  {background:#1f2937}
+.btn-colr{background:#6d28d9}
+.btn-svg {background:#0284c7}
+.btn-full{background:linear-gradient(135deg,#ea580c,#db2777,#7c3aed)}
+
+/* Slider labels */
+.slider-row{display:grid;grid-template-columns:1fr;gap:3px}
+.slider-row span{font-size:12px;color:#666;font-weight:400}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(10px);background:#1f2937;color:#fff;padding:10px 22px;border-radius:40px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s;z-index:999;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Progress */
+.progress-bar{height:3px;background:#e5e7eb;border-radius:3px;overflow:hidden;margin-top:10px;display:none}
+.progress-bar.active{display:block}
+.progress-fill{height:100%;background:linear-gradient(90deg,#6d28d9,#0284c7);width:0%;transition:width .3s;border-radius:3px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tipografía Color con Vectores</h1>
+  <p>Pega letras vectoriales SVG, conviértelas en glifos y exporta fuentes TTF instalables — sin servidor, directo desde el navegador.</p>
+</header>
+<main>
+
+  <!-- 1. Crear letra -->
+  <section class="panel">
+    <h2>1. Crear letra multicolor</h2>
+    <div class="grid">
+      <div><label>Letra o signo</label><input id="glyphChar" maxlength="2" value="A"/></div>
+      <div><label>Ancho glifo</label><input id="glyphWidth" type="number" value="600"/></div>
+      <div><label>Alto glifo</label><input id="glyphHeight" type="number" value="700"/></div>
+      <div><label>Escala</label><input id="glyphScale" type="number" step="0.05" value="1"/></div>
+    </div>
+    <label>Pega aquí tu SVG multicolor</label>
+    <textarea id="svgPaste" placeholder="Pega aquí un SVG con colores, degradados o capas..."></textarea>
+    <div class="row">
+      <button id="saveGlyph">Guardar como letra</button>
+      <button id="loadDemo">Cargar demo color</button>
+      <button id="clearAll" class="btn-danger">Limpiar todo</button>
+    </div>
+    <p class="hint">SVG de Illustrator, Inkscape, Figma... Los colores se conservan en pantalla y en el export SVG. Para TTF negro se vectorizan los paths; para TTF color se usa el SVG original.</p>
+  </section>
+
+  <!-- 2. Mapa -->
+  <section class="panel">
+    <h2>2. Letras guardadas</h2>
+    <div id="glyphMap" class="glyph-map"></div>
+  </section>
+
+  <!-- 3. Editor -->
+  <section class="panel">
+    <h2>3. Escribir con tu tipografía</h2>
+    <label>Texto</label>
+    <textarea id="sampleText" class="text-editor">PACO DISEÑA TIPOGRAFÍA A COLOR</textarea>
+    <div class="grid">
+      <div class="slider-row"><label>Tamaño <span id="fontSizeVal">90</span>px</label><input id="fontSize" type="range" min="40" max="180" value="90"/></div>
+      <div class="slider-row"><label>Tracking <span id="trackingVal">0</span></label><input id="tracking" type="range" min="-80" max="140" value="0"/></div>
+      <div class="slider-row"><label>Interlineado <span id="lineHeightVal">120</span>px</label><input id="lineHeight" type="range" min="70" max="220" value="120"/></div>
+      <div><label>Fondo</label><input id="bgColor" type="color" value="#ffffff"/></div>
+    </div>
+    <div id="preview" class="preview"></div>
+  </section>
+
+  <!-- 4. Kerning -->
+  <section class="panel">
+    <h2>4. Kerning guiado</h2>
+    <div class="row">
+      <div><label>Par</label><select id="pairSelect"></select></div>
+      <div><label>Valor px</label><input id="kerningValue" type="number" value="0" style="width:90px"/></div>
+      <button id="applyKerning" style="margin-top:18px">Aplicar</button>
+    </div>
+    <div id="pairPreview" class="preview small" style="margin-top:10px"></div>
+  </section>
+
+  <!-- 5. Exportar -->
+  <section class="panel">
+    <h2>5. Exportar</h2>
+
+    <div class="export-group">
+      <h3>Proyecto y texto</h3>
+      <div class="row">
+        <button id="exportJson">💾 Proyecto JSON</button>
+        <button id="exportSvgFile">🖼 Texto como SVG</button>
+        <label class="file-label">📂 Importar JSON <input id="importJson" type="file" accept=".json"/></label>
+      </div>
+    </div>
+
+    <div class="export-group">
+      <h3>Fuentes TTF — se generan en el navegador, sin servidor</h3>
+      <div class="row" style="margin-bottom:10px">
+        <div><label>Nombre de familia</label><input id="familyName" value="MiFuente" style="width:180px"/></div>
+      </div>
+      <div class="font-btns">
+        <button id="exportBw"   class="btn-font btn-bw"  >🔲 TTF Negro<small>Paths vectoriales · compatible todo</small></button>
+        <button id="exportColr" class="btn-font btn-colr">🎨 TTF COLRv0<small>Capas color sólido · Illustrator · Windows</small></button>
+        <button id="exportSvgF" class="btn-font btn-svg" >🌈 TTF SVG Color<small>SVG embebido · Chrome · Firefox</small></button>
+        <button id="exportFull" class="btn-font btn-full">✨ TTF Full Color<small>COLR + SVG · máxima compatibilidad</small></button>
+      </div>
+      <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+      <p class="hint" id="exportStatus">Los TTF se generan 100% en el navegador con opentype.js. Compatible con macOS, Windows y Linux.</p>
+    </div>
+  </section>
+
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// UTILIDADES
+// ════════════════════════════════════════════════════════════════════════════
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function uniqueId(){return Math.random().toString(36).slice(2,9)}
+const $=id=>document.getElementById(id);
+
+function scopeSvgIds(s){
+  const ns="g"+uniqueId(), ids=[];
+  s.replace(/\bid="([^"]+)"/g,(_,id)=>ids.push(id));
+  ids.forEach(id=>{
+    const safe=ns+"_"+id;
+    s=s.replaceAll(`id="${id}"`,`id="${safe}"`);
+    s=s.replaceAll(`url(#${id})`,`url(#${safe})`);
+    s=s.replaceAll(`href="#${id}"`,`href="#${safe}"`);
+    s=s.replaceAll(`xlink:href="#${id}"`,`xlink:href="#${safe}"`);
+  });
+  return s;
+}
+
+function download(name,content,type="application/json"){
+  const b=new Blob([content],{type}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b); a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+function downloadBuf(name,buf){
+  const b=new Blob([buf],{type:"font/ttf"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b); a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+let _toastT;
+function toast(msg,dur=3000){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(_toastT); _toastT=setTimeout(()=>t.classList.remove("show"),dur);
+}
+function setStatus(msg){$("exportStatus").textContent=msg}
+function setProgress(pct){
+  const bar=$("progressBar"), fill=$("progressFill");
+  if(pct===null){bar.classList.remove("active");fill.style.width="0%";return}
+  bar.classList.add("active"); fill.style.width=pct+"%";
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ESTADO
+// ════════════════════════════════════════════════════════════════════════════
+
+const state={glyphs:{},kerning:{},fontSize:90,tracking:0,lineHeight:120,bgColor:"#ffffff"};
+
+const KERNING_PAIRS=["AV","VA","TA","To","Yo","Wa","Ly","Te","Fo","Ty","LT","FA","PA","RY","AT","LA","LV","AY","WA","av","va","ta","to","yo","wa","ly","te","fo","ty"];
+
+// ════════════════════════════════════════════════════════════════════════════
+// INIT DOM
+// ════════════════════════════════════════════════════════════════════════════
+
+KERNING_PAIRS.forEach(p=>{const o=document.createElement("option");o.value=p;o.textContent=p;$("pairSelect").appendChild(o)});
+
+// ════════════════════════════════════════════════════════════════════════════
+// SVG — normalización y demo
+// ════════════════════════════════════════════════════════════════════════════
+
+function normalizeSvg(raw,w,h,scale){
+  raw=raw.trim(); if(!raw)return"";
+  let svg;
+  if(raw.startsWith("<svg")){
+    svg=raw;
+    if(!/viewBox=/i.test(svg)) svg=svg.replace(/<svg([^>]*)>/i,`<svg viewBox="0 0 ${w} ${h}"$1>`);
+    svg=svg.replace(/<svg([^>]*)>/i,`<svg$1 data-color-glyph="true">`);
+    if(scale!=1) svg=svg.replace(/<svg([^>]*)>/i,`<svg$1><g transform="scale(${scale})">`).replace(/<\/svg>/i,"</g></svg>");
+  } else {
+    svg=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" data-color-glyph="true"><g transform="scale(${scale})">${raw}</g></svg>`;
+  }
+  return scopeSvgIds(svg);
+}
+
+function demoColorSvg(ch,i){
+  const pals=[["#ff3b30","#ffd60a","#1d4ed8"],["#00c2a8","#7c3aed","#f97316"],["#ef4444","#22c55e","#3b82f6"],["#111827","#facc15","#fb7185"]];
+  const c=pals[i%4], gid="g"+uniqueId();
+  return `<svg viewBox="0 0 600 700" xmlns="http://www.w3.org/2000/svg" data-color-glyph="true"><defs><linearGradient id="${gid}" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="${c[0]}"/><stop offset="55%" stop-color="${c[1]}"/><stop offset="100%" stop-color="${c[2]}"/></linearGradient></defs><text x="300" y="470" text-anchor="middle" font-family="Arial" font-weight="900" font-size="430" fill="url(#${gid})">${escapeHtml(ch)}</text><text x="314" y="486" text-anchor="middle" font-family="Arial" font-weight="900" font-size="430" fill="none" stroke="${c[2]}" stroke-width="10" opacity=".45">${escapeHtml(ch)}</text></svg>`;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// CONTROLES
+// ════════════════════════════════════════════════════════════════════════════
+
+$("saveGlyph").onclick=()=>{
+  const ch=$("glyphChar").value||"A";
+  const svg=normalizeSvg($("svgPaste").value,+$("glyphWidth").value,+$("glyphHeight").value,+$("glyphScale").value);
+  if(!svg){alert("Pega primero un SVG.");return}
+  state.glyphs[ch]={svg,width:+$("glyphWidth").value,height:+$("glyphHeight").value,scale:+$("glyphScale").value};
+  $("svgPaste").value=""; render();
+};
+
+$("loadDemo").onclick=()=>{
+  let i=0;
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(ch=>{state.glyphs[ch]={svg:demoColorSvg(ch,i++),width:600,height:700,scale:1}});
+  "abcdefghijklmnopqrstuvwxyz".split("").forEach(ch=>{state.glyphs[ch]={svg:demoColorSvg(ch,i++),width:600,height:700,scale:1}});
+  "0123456789¿?¡!.,:;".split("").forEach(ch=>{state.glyphs[ch]={svg:demoColorSvg(ch,i++),width:600,height:700,scale:1}});
+  render();
+};
+
+$("clearAll").onclick=()=>{state.glyphs={};state.kerning={};render()};
+
+$("sampleText").oninput=renderText;
+$("fontSize").oninput=()=>{state.fontSize=+$("fontSize").value;$("fontSizeVal").textContent=state.fontSize;renderText()};
+$("tracking").oninput=()=>{state.tracking=+$("tracking").value;$("trackingVal").textContent=state.tracking;renderText()};
+$("lineHeight").oninput=()=>{state.lineHeight=+$("lineHeight").value;$("lineHeightVal").textContent=state.lineHeight;renderText()};
+$("bgColor").oninput=()=>{state.bgColor=$("bgColor").value;renderText()};
+
+function getKerning(pair){
+  if(state.kerning[pair]!==undefined)return state.kerning[pair];
+  const up=pair.toUpperCase();
+  if(state.kerning[up]!==undefined)return state.kerning[up];
+  return 0;
+}
+$("pairSelect").onchange=()=>{$("kerningValue").value=state.kerning[$("pairSelect").value]||0;renderPair()};
+$("applyKerning").onclick=()=>{state.kerning[$("pairSelect").value]=+$("kerningValue").value||0;renderText();renderPair()};
+
+// ════════════════════════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════════════════════════
+
+function glyphRenderWidth(ch){
+  const g=state.glyphs[ch];
+  if(!g)return state.fontSize*0.65;
+  return state.fontSize*(g.width/g.height);
+}
+
+function renderMap(){
+  const map=$("glyphMap"); map.innerHTML="";
+  const keys=Object.keys(state.glyphs).sort();
+  if(!keys.length){map.innerHTML="<p class='hint'>Todavía no has guardado ninguna letra.</p>";return}
+  keys.forEach(ch=>{
+    const card=document.createElement("div"); card.className="glyph-card";
+    card.innerHTML=`<div class="char">${escapeHtml(ch)}</div>${state.glyphs[ch].svg}<button>✕</button>`;
+    card.querySelector("button").onclick=()=>{delete state.glyphs[ch];render()};
+    map.appendChild(card);
+  });
+}
+
+function renderText(){
+  const p=$("preview"); p.style.background=state.bgColor; p.innerHTML="";
+  $("sampleText").value.split("\n").forEach(lt=>{
+    const line=document.createElement("div"); line.className="line";
+    line.style.height=`${state.lineHeight}px`; drawString(lt,line); p.appendChild(line);
+  });
+}
+
+function drawString(text,container){
+  let prev=null;
+  for(const ch of text){
+    if(ch===" "){const sp=document.createElement("span");sp.className="space";sp.style.width=`${state.fontSize*.45}px`;container.appendChild(sp);prev=null;continue}
+    const span=document.createElement("span"); span.className="glyph";
+    span.style.setProperty("--track",`${state.tracking}px`);
+    const rw=glyphRenderWidth(ch);
+    span.style.width=`${rw}px`; span.style.height=`${state.fontSize}px`;
+    if(prev){const k=getKerning(prev+ch);if(k)span.style.marginLeft=`${k}px`}
+    if(state.glyphs[ch]){
+      span.innerHTML=state.glyphs[ch].svg;
+      const svg=span.querySelector("svg");
+      if(svg){svg.style.width=`${rw}px`;svg.style.height=`${state.fontSize}px`}
+    } else {
+      const m=document.createElement("span"); m.className="missing";
+      m.style.width=`${rw}px`; m.style.height=`${state.fontSize}px`; m.textContent=ch;
+      span.appendChild(m);
+    }
+    container.appendChild(span); prev=ch;
+  }
+}
+
+function renderPair(){const p=$("pairPreview");p.innerHTML="";drawString($("pairSelect").value,p)}
+function render(){renderMap();renderText();renderPair()}
+
+// ════════════════════════════════════════════════════════════════════════════
+// EXPORT JSON / SVG
+// ════════════════════════════════════════════════════════════════════════════
+
+$("exportJson").onclick=()=>download("tipografia-proyecto.json",JSON.stringify(state,null,2));
+
+$("importJson").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const d=JSON.parse(await f.text());
+  Object.assign(state,{glyphs:d.glyphs||{},kerning:d.kerning||{},fontSize:d.fontSize||90,tracking:d.tracking||0,lineHeight:d.lineHeight||120,bgColor:d.bgColor||"#ffffff"});
+  $("fontSize").value=state.fontSize; $("fontSizeVal").textContent=state.fontSize;
+  $("tracking").value=state.tracking; $("trackingVal").textContent=state.tracking;
+  $("lineHeight").value=state.lineHeight; $("lineHeightVal").textContent=state.lineHeight;
+  $("bgColor").value=state.bgColor; render();
+});
+
+$("exportSvgFile").onclick=()=>{
+  const lines=$("sampleText").value.split("\n");
+  const fh=state.fontSize, lh=state.lineHeight, spW=fh*.45;
+  const usedChars=new Set([...$("sampleText").value].filter(c=>c!==" "&&c!=="\n"));
+  let defs="<defs>\n";
+  usedChars.forEach(ch=>{
+    if(!state.glyphs[ch])return;
+    const g=state.glyphs[ch], rw=fh*(g.width/g.height);
+    const inner=g.svg.replace(/<svg[^>]*>/i,"").replace(/<\/svg>/i,"");
+    defs+=`  <symbol id="sym_${encodeURIComponent(ch)}" viewBox="0 0 ${g.width} ${g.height}" overflow="visible">${inner}</symbol>\n`;
+  });
+  defs+="</defs>\n";
+  let maxW=0;
+  lines.forEach(lt=>{
+    let x=0,prev=null;
+    for(const ch of lt){if(ch===" "){x+=spW;prev=null;continue}if(prev)x+=getKerning(prev+ch);x+=glyphRenderWidth(ch)+state.tracking;prev=ch}
+    if(x>maxW)maxW=x;
+  });
+  const tH=lh*lines.length+40, tW=maxW+40;
+  let body="";
+  lines.forEach((lt,li)=>{
+    let x=20,y=20+li*lh,prev=null;
+    for(const ch of lt){
+      if(ch===" "){x+=spW;prev=null;continue}
+      if(prev)x+=getKerning(prev+ch);
+      const rw=glyphRenderWidth(ch);
+      if(state.glyphs[ch])body+=`  <use href="#sym_${encodeURIComponent(ch)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${rw.toFixed(1)}" height="${fh.toFixed(1)}"/>\n`;
+      x+=rw+state.tracking; prev=ch;
+    }
+  });
+  const out=`<svg xmlns="http://www.w3.org/2000/svg" width="${tW}" height="${tH}" viewBox="0 0 ${tW} ${tH}">\n${defs}<rect width="${tW}" height="${tH}" fill="${state.bgColor}"/>\n${body}</svg>`;
+  download("texto-tipografia.svg",out,"image/svg+xml");
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// GENERACIÓN TTF — opentype.js en el navegador
+// ════════════════════════════════════════════════════════════════════════════
+
+const UPM=1000, ASCENT=800, DESCENT=-200, FONT_H=1000;
+
+// ── Parser de viewBox ──────────────────────────────────────────────────────
+function parseViewBox(svgStr){
+  const m=svgStr.match(/viewBox=["']([^"']+)["']/i);
+  if(m){const p=m[1].trim().split(/[\s,]+/).map(Number);if(p.length===4&&p.every(n=>!isNaN(n)))return p}
+  const wm=svgStr.match(/<svg[^>]+width=["']([0-9.]+)/i);
+  const hm=svgStr.match(/<svg[^>]+height=["']([0-9.]+)/i);
+  return[0,0,wm?+wm[1]:600,hm?+hm[1]:700];
+}
+
+// ── Parser SVG path → opentype.Path ───────────────────────────────────────
+// Convierte d-string SVG a opentype.Path aplicando flip Y y escala al UPM
+function svgDToOtPath(dStr, vx, vy, vw, vh){
+  if(!dStr||!dStr.trim())return new opentype.Path();
+  const scale=FONT_H/vh;
+  const tx=x=>(x-vx)*scale;
+  const ty=y=>ASCENT-(y-vy)*scale;
+
+  const path=new opentype.Path();
+  // Tokenizar: comando + números
+  const re=/([MmLlHhVvCcSsQqTtAaZz])|(-?[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?)/g;
+  let tokens=[]; let t;
+  while((t=re.exec(dStr))!==null) tokens.push(t[0]);
+
+  let i=0, cx=0, cy=0, sx=0, sy=0; // current, subpath start
+  let lastCmd='', lastCtrl={x:0,y:0};
+
+  function nums(n){const r=[];for(let k=0;k<n;k++)r.push(parseFloat(tokens[i++]||0));return r}
+
+  while(i<tokens.length){
+    const cmd=tokens[i++];
+    if(!cmd.match(/[MmLlHhVvCcSsQqTtAaZz]/))continue;
+    const rel=cmd===cmd.toLowerCase()&&cmd!=='Z'&&cmd!=='z';
+    const base=cmd.toUpperCase();
+
+    // Repetición implícita: procesar mientras haya números
+    let first=true;
+    while(true){
+      // peek: ¿hay número siguiente?
+      const hasMore=i<tokens.length&&tokens[i]!==undefined&&tokens[i].match(/^-?[0-9.]/);
+      if(!first&&!hasMore)break;
+      first=false;
+
+      if(base==='Z'){path.closePath();cx=sx;cy=sy;break}
+      if(base==='M'){
+        const[dx,dy]=nums(2);
+        cx=rel?cx+dx:dx; cy=rel?cy+dy:dy;
+        path.moveTo(tx(cx),ty(cy)); sx=cx;sy=cy;
+        // M implícito → L
+        while(i<tokens.length&&tokens[i]&&tokens[i].match(/^-?[0-9.]/)){
+          const[lx,ly]=nums(2); cx=rel?cx+lx:lx; cy=rel?cy+ly:ly; path.lineTo(tx(cx),ty(cy));
+        }
+        break;
+      }
+      if(base==='L'){const[dx,dy]=nums(2);cx=rel?cx+dx:dx;cy=rel?cy+dy:dy;path.lineTo(tx(cx),ty(cy))}
+      else if(base==='H'){const[dx]=nums(1);cx=rel?cx+dx:dx;path.lineTo(tx(cx),ty(cy))}
+      else if(base==='V'){const[dy]=nums(1);cy=rel?cy+dy:dy;path.lineTo(tx(cx),ty(cy))}
+      else if(base==='C'){
+        const[x1,y1,x2,y2,x3,y3]=nums(6);
+        const ax1=rel?cx+x1:x1,ay1=rel?cy+y1:y1;
+        const ax2=rel?cx+x2:x2,ay2=rel?cy+y2:y2;
+        const ax3=rel?cx+x3:x3,ay3=rel?cy+y3:y3;
+        lastCtrl={x:ax2,y:ay2};
+        path.curveTo(tx(ax1),ty(ay1),tx(ax2),ty(ay2),tx(ax3),ty(ay3));
+        cx=ax3;cy=ay3;
+      }
+      else if(base==='S'){
+        const[x2,y2,x3,y3]=nums(4);
+        const ax2=rel?cx+x2:x2,ay2=rel?cy+y2:y2;
+        const ax3=rel?cx+x3:x3,ay3=rel?cy+y3:y3;
+        const ax1=(lastCmd==='C'||lastCmd==='S')?2*cx-lastCtrl.x:cx;
+        const ay1=(lastCmd==='C'||lastCmd==='S')?2*cy-lastCtrl.y:cy;
+        lastCtrl={x:ax2,y:ay2};
+        path.curveTo(tx(ax1),ty(ay1),tx(ax2),ty(ay2),tx(ax3),ty(ay3));
+        cx=ax3;cy=ay3;
+      }
+      else if(base==='Q'){
+        // Cuadrática → cúbica
+        const[x1,y1,x2,y2]=nums(4);
+        const ax1=rel?cx+x1:x1,ay1=rel?cy+y1:y1;
+        const ax2=rel?cx+x2:x2,ay2=rel?cy+y2:y2;
+        lastCtrl={x:ax1,y:ay1};
+        const c1x=cx+(2/3)*(ax1-cx),c1y=cy+(2/3)*(ay1-cy);
+        const c2x=ax2+(2/3)*(ax1-ax2),c2y=ay2+(2/3)*(ay1-ay2);
+        path.curveTo(tx(c1x),ty(c1y),tx(c2x),ty(c2y),tx(ax2),ty(ay2));
+        cx=ax2;cy=ay2;
+      }
+      else if(base==='T'){
+        const[x2,y2]=nums(2);
+        const ax2=rel?cx+x2:x2,ay2=rel?cy+y2:y2;
+        const ax1=(lastCmd==='Q'||lastCmd==='T')?2*cx-lastCtrl.x:cx;
+        const ay1=(lastCmd==='Q'||lastCmd==='T')?2*cy-lastCtrl.y:cy;
+        lastCtrl={x:ax1,y:ay1};
+        const c1x=cx+(2/3)*(ax1-cx),c1y=cy+(2/3)*(ay1-cy);
+        const c2x=ax2+(2/3)*(ax1-ax2),c2y=ay2+(2/3)*(ay1-ay2);
+        path.curveTo(tx(c1x),ty(c1y),tx(c2x),ty(c2y),tx(ax2),ty(ay2));
+        cx=ax2;cy=ay2;
+      }
+      else if(base==='A'){
+        // Arc → aproximar con líneas (simplificado)
+        nums(5); // rx ry x-rot large-arc sweep
+        const[dx,dy]=nums(2);
+        cx=rel?cx+dx:dx; cy=rel?cy+dy:dy;
+        path.lineTo(tx(cx),ty(cy));
+      }
+      lastCmd=base;
+      if(!i<tokens.length||!tokens[i]||!tokens[i].match(/^-?[0-9.]/))break;
+    }
+  }
+  return path;
+}
+
+// ── Extrae todos los paths de un SVG con sus colores ──────────────────────
+function extractLayers(svgStr){
+  const layers=[];
+  // Limpiar namespaces
+  const clean=svgStr.replace(/ xmlns(?::\w+)?="[^"]*"/g,"");
+  let doc;
+  try{const p=new DOMParser();doc=p.parseFromString(clean,"image/svg+xml")}catch{return layers}
+  if(doc.querySelector("parsererror"))return layers;
+
+  const NAMED={black:[0,0,0],white:[255,255,255],red:[255,0,0],green:[0,128,0],blue:[0,0,255],
+    yellow:[255,255,0],cyan:[0,255,255],magenta:[255,0,255],gray:[128,128,128],grey:[128,128,128],
+    orange:[255,165,0],purple:[128,0,128],pink:[255,192,203],brown:[165,42,42]};
+
+  function parseCol(val){
+    if(!val||val==="none"||val==="transparent")return null;
+    val=val.trim();
+    // url() → ignorar para COLRv0, usar negro como fallback
+    if(val.startsWith("url("))return[0,0,0,255];
+    if(val.startsWith("#")){
+      let h=val.slice(1);
+      if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+      if(h.length===6)return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),255];
+    }
+    if(val.startsWith("rgb")){const n=val.match(/[\d.]+/g)||[];if(n.length>=3)return[+n[0],+n[1],+n[2],255]}
+    const low=val.toLowerCase();
+    if(NAMED[low])return[...NAMED[low],255];
+    return[0,0,0,255];
+  }
+
+  function shapeToD(el){
+    const tag=el.tagName.toLowerCase().replace(/.*:/,"");
+    const g=a=>el.getAttribute(a)||"";
+    if(tag==="path")return g("d");
+    if(tag==="rect"){
+      const x=+g("x")||0,y=+g("y")||0,w=+g("width")||0,h=+g("height")||0;
+      const rx=Math.min(+g("rx")||0,w/2),ry=Math.min(+g("ry")||rx,h/2);
+      if(!w||!h)return"";
+      if(!rx&&!ry)return`M${x},${y}H${x+w}V${y+h}H${x}Z`;
+      return`M${x+rx},${y}H${x+w-rx}Q${x+w},${y} ${x+w},${y+ry}V${y+h-ry}Q${x+w},${y+h} ${x+w-rx},${y+h}H${x+rx}Q${x},${y+h} ${x},${y+h-ry}V${y+ry}Q${x},${y} ${x+rx},${y}Z`;
+    }
+    if(tag==="circle"){
+      const cx=+g("cx")||0,cy=+g("cy")||0,r=+g("r")||0;if(!r)return"";
+      const k=0.5523;
+      return`M${cx},${cy-r}C${cx+r*k},${cy-r} ${cx+r},${cy-r*k} ${cx+r},${cy}C${cx+r},${cy+r*k} ${cx+r*k},${cy+r} ${cx},${cy+r}C${cx-r*k},${cy+r} ${cx-r},${cy+r*k} ${cx-r},${cy}C${cx-r},${cy-r*k} ${cx-r*k},${cy-r} ${cx},${cy-r}Z`;
+    }
+    if(tag==="ellipse"){
+      const cx=+g("cx")||0,cy=+g("cy")||0,rx=+g("rx")||0,ry=+g("ry")||0;if(!rx||!ry)return"";
+      const k=0.5523;
+      return`M${cx},${cy-ry}C${cx+rx*k},${cy-ry} ${cx+rx},${cy-ry*k} ${cx+rx},${cy}C${cx+rx},${cy+ry*k} ${cx+rx*k},${cy+ry} ${cx},${cy+ry}C${cx-rx*k},${cy+ry} ${cx-rx},${cy+ry*k} ${cx-rx},${cy}C${cx-rx},${cy-ry*k} ${cx-rx*k},${cy-ry} ${cx},${cy-ry}Z`;
+    }
+    if(tag==="polygon"||tag==="polyline"){
+      const pts=(g("points").match(/-?[0-9.]+/g)||[]).map(Number);if(pts.length<4)return"";
+      let d="M"+pts[0]+","+pts[1];
+      for(let i=2;i<pts.length;i+=2)d+="L"+pts[i]+","+pts[i+1];
+      if(tag==="polygon")d+="Z";return d;
+    }
+    return"";
+  }
+
+  function walk(el,parentFill=null){
+    const tag=el.tagName?el.tagName.toLowerCase().replace(/.*:/,""):"";
+    if(["defs","style","title","desc","metadata"].includes(tag))return;
+
+    // Obtener estilo
+    const style=el.getAttribute("style")||"";
+    const styleMap={};
+    style.split(";").forEach(r=>{const[k,v]=r.split(":");if(k&&v)styleMap[k.trim()]=v.trim()});
+    const getFill=()=>styleMap["fill"]||el.getAttribute("fill")||parentFill;
+    const getStroke=()=>styleMap["stroke"]||el.getAttribute("stroke");
+
+    if(["path","rect","circle","ellipse","polygon","polyline"].includes(tag)){
+      const d=shapeToD(el);
+      if(d){
+        const fill=parseCol(getFill());
+        const stroke=parseCol(getStroke());
+        if(fill||stroke) layers.push({d,fill:fill||null,stroke:stroke||null});
+      }
+    }
+    // Recursivo
+    for(const child of el.children) walk(child, getFill()||parentFill);
+  }
+
+  const svgEl=doc.querySelector("svg");
+  if(svgEl)for(const child of svgEl.children)walk(child);
+  return layers;
+}
+
+// ── Avance de glifo ────────────────────────────────────────────────────────
+function glyphAdvance(svgStr){
+  const[,, vw,vh]=parseViewBox(svgStr);
+  return Math.max(Math.round(vw*(FONT_H/vh)),100);
+}
+
+// ── Nombre de glifo válido ─────────────────────────────────────────────────
+const UNICODE_NAMES={32:"space",33:"exclam",34:"quotedbl",35:"numbersign",36:"dollar",37:"percent",38:"ampersand",39:"quotesingle",40:"parenleft",41:"parenright",42:"asterisk",43:"plus",44:"comma",45:"hyphen",46:"period",47:"slash",58:"colon",59:"semicolon",60:"less",61:"equal",62:"greater",63:"question",64:"at",91:"bracketleft",92:"backslash",93:"bracketright",94:"asciicircum",95:"underscore",96:"grave",123:"braceleft",124:"bar",125:"braceright",126:"asciitilde",161:"exclamdown",191:"questiondown",209:"Ntilde",241:"ntilde"};
+function glyphName(ch){
+  const cp=ch.charCodeAt(0);
+  if(UNICODE_NAMES[cp])return UNICODE_NAMES[cp];
+  if(cp>=65&&cp<=90)return ch;
+  if(cp>=97&&cp<=122)return ch;
+  if(cp>=48&&cp<=57)return["zero","one","two","three","four","five","six","seven","eight","nine"][cp-48];
+  return"uni"+cp.toString(16).toUpperCase().padStart(4,"0");
+}
+
+// ── Crear .notdef ──────────────────────────────────────────────────────────
+function makeNotdef(){
+  const p=new opentype.Path();
+  p.moveTo(50,DESCENT); p.lineTo(450,DESCENT); p.lineTo(450,ASCENT); p.lineTo(50,ASCENT); p.closePath();
+  p.moveTo(80,DESCENT+30); p.lineTo(80,ASCENT-30); p.lineTo(420,ASCENT-30); p.lineTo(420,DESCENT+30); p.closePath();
+  return new opentype.Glyph({name:".notdef",unicode:0,advanceWidth:500,path:p});
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// BUILD FONT — negro (paths vectoriales)
+// ════════════════════════════════════════════════════════════════════════════
+function buildBW(family){
+  const glyphs=[makeNotdef(), new opentype.Glyph({name:"space",unicode:32,advanceWidth:250,path:new opentype.Path()})];
+  const usedNames=new Set([".notdef","space"]);
+
+  for(const[ch,info]of Object.entries(state.glyphs)){
+    const cp=ch.charCodeAt(0);
+    const[vx,vy,vw,vh]=parseViewBox(info.svg);
+    const adv=glyphAdvance(info.svg);
+    const layers=extractLayers(info.svg);
+    const path=new opentype.Path();
+
+    if(layers.length){
+      layers.forEach(l=>{
+        const lp=svgDToOtPath(l.d,vx,vy,vw,vh);
+        lp.commands.forEach(c=>path.commands.push(c));
+      });
+    }
+
+    let name=glyphName(ch);
+    if(usedNames.has(name))name="uni"+cp.toString(16).toUpperCase().padStart(4,"0")+"x";
+    usedNames.add(name);
+    glyphs.push(new opentype.Glyph({name,unicode:cp,advanceWidth:adv,path}));
+  }
+
+  return new opentype.Font({familyName:family,styleName:"Regular",unitsPerEm:UPM,ascender:ASCENT,descender:DESCENT,glyphs});
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// BUILD FONT — COLRv0 (capas de color sólido)
+// opentype.js no soporta COLR nativamente → generamos el binario a mano
+// ════════════════════════════════════════════════════════════════════════════
+
+// Primero generamos la fuente base (negro) y luego inyectamos COLR+CPAL manualmente
+
+function buildCOLRFont(family){
+  // Construir glifos base + glifos de capa
+  const baseGlyphs=[makeNotdef(), new opentype.Glyph({name:"space",unicode:32,advanceWidth:250,path:new opentype.Path()})];
+  const usedNames=new Set([".notdef","space"]);
+  const colorEntries=[]; // { baseName, baseIdx, layers:[{name, rgba}] }
+
+  for(const[ch,info]of Object.entries(state.glyphs)){
+    const cp=ch.charCodeAt(0);
+    const[vx,vy,vw,vh]=parseViewBox(info.svg);
+    const adv=glyphAdvance(info.svg);
+    const layers=extractLayers(info.svg);
+
+    let baseName=glyphName(ch);
+    if(usedNames.has(baseName))baseName="uni"+cp.toString(16).toUpperCase().padStart(4,"0");
+    usedNames.add(baseName);
+
+    // Glifo base (bbox negro)
+    const basePath=new opentype.Path();
+    if(layers.length){layers.forEach(l=>{svgDToOtPath(l.d,vx,vy,vw,vh).commands.forEach(c=>basePath.commands.push(c))})}
+    const baseGlyph=new opentype.Glyph({name:baseName,unicode:cp,advanceWidth:adv,path:basePath});
+    baseGlyphs.push(baseGlyph);
+
+    const layerDefs=[];
+    layers.forEach((l,i)=>{
+      const lp=svgDToOtPath(l.d,vx,vy,vw,vh);
+      const lname=`${baseName}.c${i}`;
+      usedNames.add(lname);
+      baseGlyphs.push(new opentype.Glyph({name:lname,advanceWidth:adv,path:lp}));
+      layerDefs.push({name:lname,rgba:l.fill||[0,0,0,255]});
+    });
+    colorEntries.push({baseName,layers:layerDefs});
+  }
+
+  const font=new opentype.Font({familyName:family,styleName:"Color",unitsPerEm:UPM,ascender:ASCENT,descender:DESCENT,glyphs:baseGlyphs});
+
+  // Índices de glifos
+  const glyphOrder=baseGlyphs.map(g=>g.name);
+  const glyphIndex=Object.fromEntries(glyphOrder.map((n,i)=>[n,i]));
+
+  // ── Construir tabla CPAL ────────────────────────────────────────────────
+  // Recolectar paleta (dedup por valor RGBA)
+  const paletteMap=new Map();
+  const palette=[];
+  function getColorIdx(rgba){
+    const key=rgba.join(",");
+    if(paletteMap.has(key))return paletteMap.get(key);
+    const idx=palette.length;
+    palette.push(rgba); paletteMap.set(key,idx); return idx;
+  }
+
+  // Asignar índices de color
+  const colorLayersAll=[]; // [{glyphIdx, colorIdx}]
+  const colrBaseEntries=[]; // [{glyphIdx, firstLayerIdx, numLayers}]
+
+  colorEntries.forEach(({baseName,layers})=>{
+    if(!layers.length)return;
+    const baseIdx=glyphIndex[baseName];
+    if(baseIdx===undefined)return;
+    const firstLayer=colorLayersAll.length;
+    layers.forEach(l=>{
+      const lIdx=glyphIndex[l.name];
+      if(lIdx===undefined)return;
+      const cIdx=getColorIdx(l.rgba);
+      colorLayersAll.push({glyphIdx:lIdx,colorIdx:cIdx});
+    });
+    const numLayers=colorLayersAll.length-firstLayer;
+    if(numLayers>0) colrBaseEntries.push({glyphIdx:baseIdx,firstLayer,numLayers});
+  });
+
+  if(!colrBaseEntries.length) return font; // sin datos COLR, retornar negro
+
+  // Ordenar por glyphIdx (requerido por spec)
+  colrBaseEntries.sort((a,b)=>a.glyphIdx-b.glyphIdx);
+
+  // ── Serializar COLR ──────────────────────────────────────────────────────
+  // COLRv0 layout:
+  // Header: version(2) numBaseGlyphRecords(2) offsetBaseGlyphRecord(4) offsetLayerRecord(4) numLayerRecords(2) = 14 bytes
+  // BaseGlyphRecord: GlyphID(2) firstLayerIndex(2) numLayers(2) = 6 bytes each
+  // LayerRecord: GlyphID(2) paletteIndex(2) = 4 bytes each
+  const nBase=colrBaseEntries.length, nLayers=colorLayersAll.length;
+  const colrSize=14+nBase*6+nLayers*4;
+  const colrBuf=new ArrayBuffer(colrSize);
+  const colrView=new DataView(colrBuf);
+  let off=0;
+  colrView.setUint16(off,0,false);off+=2; // version=0
+  colrView.setUint16(off,nBase,false);off+=2;
+  colrView.setUint32(off,14,false);off+=4; // offsetBaseGlyphRecord (right after header)
+  colrView.setUint32(off,14+nBase*6,false);off+=4; // offsetLayerRecord
+  colrView.setUint16(off,nLayers,false);off+=2;
+  colrBaseEntries.forEach(({glyphIdx,firstLayer,numLayers})=>{
+    colrView.setUint16(off,glyphIdx,false);off+=2;
+    colrView.setUint16(off,firstLayer,false);off+=2;
+    colrView.setUint16(off,numLayers,false);off+=2;
+  });
+  colorLayersAll.forEach(({glyphIdx,colorIdx})=>{
+    colrView.setUint16(off,glyphIdx,false);off+=2;
+    colrView.setUint16(off,colorIdx,false);off+=2;
+  });
+
+  // ── Serializar CPAL ──────────────────────────────────────────────────────
+  // CPALv0:
+  // version(2) numPaletteEntries(2) numPalettes(2) numColorRecords(2) offsetFirstColorRecord(4) colorRecordIndices[numPalettes](2*numPalettes)
+  // ColorRecord: Blue(1) Green(1) Red(1) Alpha(1)  ← BGRA order!
+  const nColors=palette.length;
+  const cpalHeaderSize=12+2; // 12 fixed + 2 per palette (1 palette)
+  const cpalSize=cpalHeaderSize+nColors*4;
+  const cpalBuf=new ArrayBuffer(cpalSize);
+  const cpalView=new DataView(cpalBuf);
+  off=0;
+  cpalView.setUint16(off,0,false);off+=2; // version=0
+  cpalView.setUint16(off,nColors,false);off+=2; // numPaletteEntries
+  cpalView.setUint16(off,1,false);off+=2; // numPalettes
+  cpalView.setUint16(off,nColors,false);off+=2; // numColorRecords
+  cpalView.setUint32(off,cpalHeaderSize,false);off+=4; // offsetFirstColorRecord
+  cpalView.setUint16(off,0,false);off+=2; // colorRecordIndices[0]=0
+  palette.forEach(([r,g,b,a])=>{
+    cpalView.setUint8(off++,b); cpalView.setUint8(off++,g);
+    cpalView.setUint8(off++,r); cpalView.setUint8(off++,a);
+  });
+
+  // ── Inyectar en el ArrayBuffer del font ───────────────────────────────────
+  return injectTables(font,[
+    {tag:"COLR",data:new Uint8Array(colrBuf)},
+    {tag:"CPAL",data:new Uint8Array(cpalBuf)},
+  ]);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// BUILD FONT — SVG Color Font (tabla SVG embebida)
+// ════════════════════════════════════════════════════════════════════════════
+function buildSVGFont(family){
+  const bwFont=buildBW(family);
+  const glyphOrder=bwFont.glyphs.glyphs.map(g=>g.name);
+  const glyphIndex=Object.fromEntries(glyphOrder.map((n,i)=>[n,i]));
+
+  const svgDocs=[]; // {data: Uint8Array, startGlyphID, endGlyphID}
+
+  for(const[ch,info]of Object.entries(state.glyphs)){
+    const cp=ch.charCodeAt(0);
+    const name=glyphOrder.find(n=>n!==".notdef"&&n!=="space"&&bwFont.glyphs.glyphs.find(g=>g.name===n&&g.unicode===cp));
+    // Buscar el glifo por unicode
+    const glyph=bwFont.glyphs.glyphs.find(g=>g.unicode===cp);
+    if(!glyph)continue;
+    const gIdx=glyphIndex[glyph.name];
+    if(gIdx===undefined)continue;
+
+    const[vx,vy,vw,vh]=parseViewBox(info.svg);
+    const adv=glyphAdvance(info.svg);
+    const scale=FONT_H/vh;
+
+    // Inner SVG content
+    const inner=info.svg
+      .replace(/<\?xml[^?]*\?>/g,"")
+      .replace(/<!DOCTYPE[^>]*>/g,"")
+      .replace(/<svg[^>]*>/i,"")
+      .replace(/<\/svg\s*>/i,"")
+      .trim();
+
+    // Transform: flip Y, escalar a UPM, desplazar baseline
+    const transform=`scale(${scale.toFixed(5)},${(-scale).toFixed(5)}) translate(${(-vx).toFixed(3)},${(-(vy+vh)).toFixed(3)})`;
+    const docStr=`<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 ${-ASCENT} ${adv} ${FONT_H}"><g transform="${transform}">${inner}</g></svg>`;
+    const encoded=new TextEncoder().encode(docStr);
+    svgDocs.push({data:encoded,startGlyphID:gIdx,endGlyphID:gIdx});
+  }
+
+  if(!svgDocs.length)return bwFont;
+
+  // Ordenar por startGlyphID
+  svgDocs.sort((a,b)=>a.startGlyphID-b.startGlyphID);
+
+  // ── Serializar tabla SVG ─────────────────────────────────────────────────
+  // SVG table layout:
+  // Header: version(2) offsetToSVGDocumentList(4) reserved(4) = 10 bytes
+  // SVGDocumentList: numEntries(2) SVGDocumentIndexEntry[n]
+  // SVGDocumentIndexEntry: startGlyphID(2) endGlyphID(2) svgDocOffset(4) svgDocLength(4) = 12 bytes each
+  // SVG documents (concatenados)
+  const nDocs=svgDocs.length;
+  const listHeaderSize=2; // numEntries
+  const indexSize=nDocs*12;
+  let docsOffset=listHeaderSize+indexSize;
+  const docOffsets=[];
+  svgDocs.forEach(d=>{docOffsets.push(docsOffset);docsOffset+=d.data.length});
+
+  const totalListSize=listHeaderSize+indexSize+docsOffset-(listHeaderSize+indexSize);
+  // Total: header(10) + list
+  const svgTableSize=10+listHeaderSize+indexSize+svgDocs.reduce((a,d)=>a+d.data.length,0);
+  const svgBuf=new ArrayBuffer(svgTableSize);
+  const svgView=new DataView(svgBuf);
+  const svgBytes=new Uint8Array(svgBuf);
+  off=0;
+  svgView.setUint16(off,0,false);off+=2; // version=0
+  svgView.setUint32(off,10,false);off+=4; // offsetToSVGDocumentList
+  svgView.setUint32(off,0,false);off+=4; // reserved
+  // SVGDocumentList
+  svgView.setUint16(off,nDocs,false);off+=2;
+  // Index entries
+  svgDocs.forEach((d,i)=>{
+    svgView.setUint16(off,d.startGlyphID,false);off+=2;
+    svgView.setUint16(off,d.endGlyphID,false);off+=2;
+    svgView.setUint32(off,docOffsets[i],false);off+=4; // offset relativo a SVGDocumentList
+    svgView.setUint32(off,d.data.length,false);off+=4;
+  });
+  // Documentos
+  svgDocs.forEach(d=>{svgBytes.set(d.data,off);off+=d.data.length});
+
+  return injectTables(bwFont,[{tag:"SVG ",data:svgBytes}]);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// BUILD FONT — Full Color (COLR + SVG en el mismo TTF)
+// ════════════════════════════════════════════════════════════════════════════
+function buildFullFont(family){
+  // Construir base COLRv0 con capas
+  const colrFont=buildCOLRFont(family);
+  // Extraer tabla SVG de buildSVGFont y reinyectarla
+  const svgFont=buildSVGFont(family);
+  const svgTable=extractTable(svgFont,"SVG ");
+  if(!svgTable)return colrFont;
+  return injectTables(colrFont,[{tag:"SVG ",data:svgTable}]);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MANIPULACIÓN BINARIA DE TABLAS OpenType
+// ════════════════════════════════════════════════════════════════════════════
+
+function fontToBuffer(font){
+  return font.toArrayBuffer();
+}
+
+function extractTable(font,tag){
+  const buf=new Uint8Array(fontToBuffer(font));
+  const view=new DataView(buf.buffer);
+  const sfVersion=view.getUint32(0,false);
+  const numTables=view.getUint16(4,false);
+  const tagBytes=[tag.charCodeAt(0),tag.charCodeAt(1),tag.charCodeAt(2),tag.charCodeAt(3)];
+  for(let i=0;i<numTables;i++){
+    const off=12+i*16;
+    if(buf[off]===tagBytes[0]&&buf[off+1]===tagBytes[1]&&buf[off+2]===tagBytes[2]&&buf[off+3]===tagBytes[3]){
+      const tableOff=view.getUint32(off+8,false);
+      const tableLen=view.getUint32(off+12,false);
+      return new Uint8Array(buf.buffer,tableOff,tableLen);
+    }
+  }
+  return null;
+}
+
+function injectTables(font,tables){
+  // font → ArrayBuffer → parsear offsets → añadir/reemplazar tablas → reconstruir
+  const origBuf=new Uint8Array(fontToBuffer(font));
+  const origView=new DataView(origBuf.buffer);
+  const numTablesOrig=origView.getUint16(4,false);
+
+  // Leer tabla de offsets existente
+  const existingTables=[];
+  for(let i=0;i<numTablesOrig;i++){
+    const off=12+i*16;
+    const t={
+      tag:String.fromCharCode(origBuf[off],origBuf[off+1],origBuf[off+2],origBuf[off+3]),
+      checksum:origView.getUint32(off+4,false),
+      offset:origView.getUint32(off+8,false),
+      length:origView.getUint32(off+12,false),
+    };
+    t.data=new Uint8Array(origBuf.buffer,t.offset,t.length);
+    existingTables.push(t);
+  }
+
+  // Reemplazar o añadir
+  tables.forEach(({tag,data})=>{
+    const existing=existingTables.find(t=>t.tag===tag);
+    if(existing){existing.data=data;existing.length=data.length;existing.checksum=calcChecksum(data)}
+    else existingTables.push({tag,checksum:calcChecksum(data),offset:0,length:data.length,data});
+  });
+
+  // Ordenar por tag (requerido por spec)
+  existingTables.sort((a,b)=>a.tag<b.tag?-1:a.tag>b.tag?1:0);
+
+  // Recalcular offsets
+  const numTables=existingTables.length;
+  const headerSize=12+numTables*16;
+  // Alinear cada tabla a 4 bytes
+  let currentOffset=headerSize;
+  existingTables.forEach(t=>{t.offset=currentOffset;currentOffset+=Math.ceil(t.length/4)*4});
+
+  // Construir buffer final
+  const totalSize=currentOffset;
+  const outBuf=new ArrayBuffer(totalSize);
+  const outArr=new Uint8Array(outBuf);
+  const outView=new DataView(outBuf);
+
+  // Offset table
+  outView.setUint32(0,origView.getUint32(0,false),false); // sfVersion
+  outView.setUint16(4,numTables,false);
+  // searchRange, entrySelector, rangeShift
+  const sr=Math.pow(2,Math.floor(Math.log2(numTables)))*16;
+  outView.setUint16(6,sr,false);
+  outView.setUint16(8,Math.floor(Math.log2(numTables)),false);
+  outView.setUint16(10,numTables*16-sr,false);
+
+  // Table records
+  existingTables.forEach((t,i)=>{
+    const off=12+i*16;
+    for(let j=0;j<4;j++)outArr[off+j]=t.tag.charCodeAt(j);
+    outView.setUint32(off+4,t.checksum,false);
+    outView.setUint32(off+8,t.offset,false);
+    outView.setUint32(off+12,t.length,false);
+  });
+
+  // Datos
+  existingTables.forEach(t=>{outArr.set(t.data,t.offset)});
+
+  // Actualizar head checkSumAdjustment
+  const headTable=existingTables.find(t=>t.tag==="head");
+  if(headTable){
+    const headView=new DataView(outBuf,headTable.offset);
+    headView.setUint32(8,0,false); // Resetear checkSumAdjustment
+    const wholeSum=checksumWholeFile(new Uint8Array(outBuf));
+    headView.setUint32(8,(0xB1B0AFBA-wholeSum)>>>0,false);
+  }
+
+  return new Uint8Array(outBuf);
+}
+
+function calcChecksum(data){
+  let sum=0;
+  const view=new DataView(data.buffer,data.byteOffset,data.byteLength);
+  const n=Math.floor(data.length/4);
+  for(let i=0;i<n;i++) sum=(sum+view.getUint32(i*4,false))>>>0;
+  // Último bloque parcial
+  const rem=data.length%4;
+  if(rem){let v=0;for(let i=0;i<rem;i++)v|=data[data.length-rem+i]<<((3-i)*8);sum=(sum+v)>>>0}
+  return sum;
+}
+
+function checksumWholeFile(arr){
+  let sum=0;
+  const view=new DataView(arr.buffer,arr.byteOffset,arr.byteLength);
+  const n=Math.floor(arr.length/4);
+  for(let i=0;i<n;i++) sum=(sum+view.getUint32(i*4,false))>>>0;
+  return sum;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// BOTONES DE EXPORT
+// ════════════════════════════════════════════════════════════════════════════
+
+function setExportBusy(busy){
+  ["exportBw","exportColr","exportSvgF","exportFull"].forEach(id=>$(id).disabled=busy);
+  setProgress(busy?10:null);
+}
+
+async function doExport(mode){
+  if(!Object.keys(state.glyphs).length){toast("No hay glifos guardados.");return}
+  const family=($("familyName").value||"MiFuente").trim();
+  setExportBusy(true);
+  setStatus("Generando fuente…");
+  // Pequeño yield para que la UI se actualice
+  await new Promise(r=>setTimeout(r,30));
+  try{
+    setProgress(20);
+    let bufOrFont, suffix;
+    if(mode==="bw"){
+      const f=buildBW(family);
+      bufOrFont=new Uint8Array(f.toArrayBuffer());
+      suffix="regular";
+    } else if(mode==="colr"){
+      const result=buildCOLRFont(family);
+      bufOrFont=result instanceof Uint8Array?result:new Uint8Array(result.toArrayBuffer());
+      suffix="colr-color";
+    } else if(mode==="svg"){
+      const result=buildSVGFont(family);
+      bufOrFont=result instanceof Uint8Array?result:new Uint8Array(result.toArrayBuffer());
+      suffix="svg-color";
+    } else if(mode==="full"){
+      bufOrFont=buildFullFont(family);
+      if(!(bufOrFont instanceof Uint8Array))bufOrFont=new Uint8Array(bufOrFont.toArrayBuffer());
+      suffix="full-color";
+    }
+    setProgress(90);
+    const fname=`${family.replace(/\s+/g,"_")}_${suffix}.ttf`;
+    downloadBuf(fname,bufOrFont);
+    setProgress(100);
+    setTimeout(()=>setProgress(null),600);
+    setStatus(`✅ ${fname} descargado (${Math.round(bufOrFont.length/1024)} KB)`);
+    toast(`✅ ${fname} descargado`);
+  }catch(e){
+    console.error(e);
+    setStatus("❌ Error: "+e.message);
+    toast("❌ Error: "+e.message,5000);
+    setProgress(null);
+  }
+  setExportBusy(false);
+}
+
+$("exportBw")  .onclick=()=>doExport("bw");
+$("exportColr").onclick=()=>doExport("colr");
+$("exportSvgF").onclick=()=>doExport("svg");
+$("exportFull").onclick=()=>doExport("full");
+
+// ════════════════════════════════════════════════════════════════════════════
+// ARRANQUE
+// ════════════════════════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
